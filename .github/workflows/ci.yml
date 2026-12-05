@@ -13,6 +13,11 @@ concurrency:
 permissions:
   contents: read
 
+# An explicit bash shell turns on pipefail, so a failed command early in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -57,3 +62,43 @@ jobs:
           # WARNING: gitleaks exits 0 on a range git cannot read, so check the range first. -m scans the changes in merge commits.
           git rev-list $range >/dev/null
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="$range -m" .
+      - name: zizmor on the workflows
+        if: ${{ !cancelled() }}
+        env:
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256_X64: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+          ZIZMOR_SHA256_ARM64: aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=x86_64 sha=$ZIZMOR_SHA256_X64 ;;
+            aarch64) arch=aarch64 sha=$ZIZMOR_SHA256_ARM64 ;;
+            *) echo "no zizmor build for $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/zizmor.tar.gz" "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-${arch}-unknown-linux-gnu.tar.gz"
+          echo "$sha  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+          "$RUNNER_TEMP/zizmor" --no-progress .
+
+  gate:
+    if: always()
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: fail unless each job that gate needs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -f
+          echo "job results: $RESULTS"
+          if [ -z "${RESULTS//[[:space:]]/}" ]; then
+            echo "gate needs no job, so it judged nothing"
+            exit 1
+          fi
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "a job that gate needs ended with $result, not success"
+              exit 1
+            fi
+          done
