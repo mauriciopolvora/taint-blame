@@ -31,9 +31,6 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: check-folders
-        if: ${{ !cancelled() }}
-        run: node scripts/check-folders.mjs
       - run: npm ci --no-audit --no-fund
         id: install
       - run: npx tsc --noEmit
@@ -82,6 +79,9 @@ jobs:
           echo "$sha  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
           "$RUNNER_TEMP/zizmor" --no-progress .
+      - name: check-folders
+        if: ${{ !cancelled() }}
+        run: node scripts/check-folders.mjs
 
   gate:
     if: always()
