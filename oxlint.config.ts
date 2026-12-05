@@ -24,6 +24,8 @@ export default defineConfig({
   },
   overrides: [
     { files: ["scripts/**", "demo/**", "bin/**", ".cursor/skills/**"], rules: { "no-console": "off" } },
+    // WARNING: scripts/check-folders.mjs is a copy of template/scripts/check-folders.mjs in mauricio-taste, and the audit there compares it byte for byte, so it keeps the "utf8" spelling of the template.
+    { files: ["scripts/check-folders.mjs"], rules: { "unicorn/text-encoding-identifier-case": "off" } },
     // @cloudflare/oxlint-config turns no-explicit-any off in test files. Keep it on everywhere.
     {
       files: ["**/*.{test,spec,integration,e2e}.{ts,tsx,mts,cts}", "**/__tests__/**/*.{ts,tsx,mts,cts}"],

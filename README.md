@@ -70,6 +70,7 @@ CI runs these on every pull request:
 
 - `npx tsc --noEmit`: strict TypeScript, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
 - `npm run lint`: type-aware oxlint with `@cloudflare/oxlint-config`. `scripts/check-lint.mjs` compares the count of findings per rule and per file with `lint/shrink-only.json`. A higher count fails. A lower count also fails until you run `npm run lint -- --write`, so the baseline only shrinks.
+- `node scripts/check-folders.mjs`: fails on a folder with more than 40 files, unless `lint/folders.json` gives a reason for it.
 
 ## Security notes
 
